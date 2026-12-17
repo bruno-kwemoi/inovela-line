@@ -10,11 +10,15 @@ LINE Official Account backend for InoVela (Wellna). Next.js 14 App Router, LINE 
 ## Setup
 1. Create the account in LINE Official Account Manager, then enable the Messaging API
    (LINE Developers console). Copy the channel secret and a long-lived channel access token.
-2. `cp .env.example .env.local` and fill in all values.
+2. `cp .env.example .env.local` and fill in the required values. If rich menus are
+   already registered in LINE, use their existing alias IDs for `RICHMENU_ALIAS_JA` and
+   `RICHMENU_ALIAS_EN`.
 3. `npm install`
 4. Rich menus: `npm run richmenu:images` (optional, regenerates the PNGs; needs Pillow + a CJK font),
    then `npm run richmenu:setup` (Node 20.6+).
-5. Deploy (Netlify: `netlify.toml` included; set the same env vars) and set the webhook URL to
+5. Deploy (Netlify: `netlify.toml` included; set the same env vars). Make both alias
+   variables available to Functions in each deploy context that handles the webhook.
+   Set the webhook URL to
    `https://YOUR_DOMAIN/api/line/webhook`, enable "Use webhook", then press "Verify".
 6. In Official Account Manager, turn off the built-in greeting/auto-response so only this webhook replies.
 
