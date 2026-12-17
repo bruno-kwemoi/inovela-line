@@ -1,4 +1,6 @@
-export const metadata = { title: "InoVela LINE" };
+import "./globals.css";
+
+export const metadata = { title: "InoVela" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

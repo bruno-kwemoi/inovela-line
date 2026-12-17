@@ -33,7 +33,7 @@ function menuBody(lang) {
     name: NAME[lang],
     chatBarText: CHAT_BAR[lang],
     areas: [
-      { bounds: { x: 0, y: 0, width: 2500, height: 843 }, action: { type: "uri", label: "Order", uri: ORDER_URL } },
+      { bounds: { x: 0, y: 0, width: 2500, height: 843 }, action: { type: "uri", label: "Order", uri: `${ORDER_URL}${ORDER_URL.includes("?") ? "&" : "?"}lang=${lang}` } },
       { bounds: { x: 0, y: 843, width: 833, height: 843 }, action: { type: "uri", label: "Instagram", uri: INSTAGRAM_URL } },
       { bounds: { x: 833, y: 843, width: 834, height: 843 }, action: { type: "uri", label: "Website", uri: SITE_URL } },
       {

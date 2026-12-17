@@ -55,3 +55,12 @@ export async function linkMenuByAlias(userId: string, alias: string): Promise<vo
   const res = await call(`/user/${userId}/richmenu/${richMenuId}`, { method: "POST" });
   if (!res.ok) console.error("link menu failed", res.status, await res.text());
 }
+
+export async function push(to: string, messages: TextMessage[]): Promise<boolean> {
+  const res = await call("/message/push", {
+    method: "POST",
+    body: JSON.stringify({ to, messages }),
+  });
+  if (!res.ok) console.error("push failed", res.status, await res.text());
+  return res.ok;
+}
