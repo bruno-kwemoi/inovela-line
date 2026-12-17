@@ -12,15 +12,11 @@ LINE Official Account backend for InoVela (Wellna). Next.js 14 App Router, LINE 
 ## Setup
 1. Create the account in LINE Official Account Manager, then enable the Messaging API
    (LINE Developers console). Copy the channel secret and a long-lived channel access token.
-2. `cp .env.example .env.local` and fill in the required values. If rich menus are
-   already registered in LINE, use their existing alias IDs for `RICHMENU_ALIAS_JA` and
-   `RICHMENU_ALIAS_EN`.
+2. `cp .env.example .env.local` and fill in all values.
 3. `npm install`
 4. Rich menus: `npm run richmenu:images` (optional, regenerates the PNGs; needs Pillow + a CJK font),
    then `npm run richmenu:setup` (Node 20.6+).
-5. Deploy (Netlify: `netlify.toml` included; set the same env vars). Make both alias
-   variables available to Functions in each deploy context that handles the webhook.
-   Set the webhook URL to
+5. Deploy (Netlify: `netlify.toml` included; set the same env vars) and set the webhook URL to
    `https://YOUR_DOMAIN/api/line/webhook`, enable "Use webhook", then press "Verify".
 6. In Official Account Manager, turn off the built-in greeting/auto-response so only this webhook replies.
 
@@ -67,4 +63,5 @@ Use a separate LINE channel (own env vars) for InoVela, and route by channel if 
 - Before launch the order page is the inquiry form; `ORDERS_OPEN=true` switches it to checkout with no menu change (the Order tile keeps pointing at `/order`).
 - Supplement product copy (names, descriptions) is subject to Japanese advertising and labeling rules; have claims reviewed before they go into Stripe metadata or the LP.
 - Customer order confirmations in LINE (instead of email) need LIFF login to capture the LINE user ID. Not built yet.
+- Rerunning `richmenu:setup` replaces the menus: it creates new ones, repoints the aliases and the default, then deletes the old InoVela menus. Users on a deleted menu fall back to the default (JA) until they switch again.
 - Changing menu labels: edit `scripts/generate_richmenu_images.py`, regenerate, and rerun `richmenu:setup`.

@@ -7,18 +7,11 @@ const INSTAGRAM_URL = process.env.INSTAGRAM_URL;
 const SITE_URL = process.env.SITE_URL;
 const ORDER_URL = process.env.ORDER_URL;
 const ALIAS = {
-  ja: process.env.RICHMENU_ALIAS_JA,
-  en: process.env.RICHMENU_ALIAS_EN,
+  ja: process.env.RICHMENU_ALIAS_JA || "inovela-ja",
+  en: process.env.RICHMENU_ALIAS_EN || "inovela-en",
 };
-for (const [key, value] of Object.entries({
-  LINE_CHANNEL_ACCESS_TOKEN: TOKEN,
-  INSTAGRAM_URL,
-  SITE_URL,
-  ORDER_URL,
-  RICHMENU_ALIAS_JA: ALIAS.ja,
-  RICHMENU_ALIAS_EN: ALIAS.en,
-})) {
-  if (!value) { console.error(`Missing env: ${key}`); process.exit(1); }
+for (const [k, v] of Object.entries({ LINE_CHANNEL_ACCESS_TOKEN: TOKEN, INSTAGRAM_URL, SITE_URL, ORDER_URL })) {
+  if (!v) { console.error(`Missing env: ${k}`); process.exit(1); }
 }
 
 const CHAT_BAR = { ja: "メニュー", en: "Menu" };
@@ -82,15 +75,25 @@ async function setAlias(lang, richMenuId) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ richMenuAliasId: alias, richMenuId }),
     }),
-    `create ${lang} alias`
+    `create alias ${alias}`
   );
 }
+
+// Remember existing InoVela menus so they can be removed once the new ones are live.
+const listRes = await must(await api("https://api.line.me/v2/bot/richmenu/list"), "list menus");
+const oldIds = (await listRes.json()).richmenus
+  .filter((m) => Object.values(NAME).includes(m.name))
+  .map((m) => m.richMenuId);
 
 const ids = {};
 for (const lang of ["ja", "en"]) {
   ids[lang] = await createMenu(lang);
   await setAlias(lang, ids[lang]);
-  console.log(`Created ${lang} rich menu and alias.`);
+  console.log(`${lang}: ${ids[lang]} (alias ${ALIAS[lang]})`);
 }
 await must(await api(`https://api.line.me/v2/bot/user/all/richmenu/${ids.ja}`, { method: "POST" }), "set default");
+for (const id of oldIds) {
+  const r = await api(`https://api.line.me/v2/bot/richmenu/${id}`, { method: "DELETE" });
+  console.log(`removed old menu ${id} (${r.status})`);
+}
 console.log("Default rich menu set to JA. Done.");

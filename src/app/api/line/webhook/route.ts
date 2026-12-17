@@ -12,12 +12,10 @@ type LineEvent = {
   message?: { type: string; text?: string };
 };
 
-function alias(lang: Lang) {
-  const key = lang === "ja" ? "RICHMENU_ALIAS_JA" : "RICHMENU_ALIAS_EN";
-  const value = process.env[key];
-  if (!value) throw new Error(`Missing env: ${key}`);
-  return value;
-}
+const alias = (lang: Lang) =>
+  lang === "ja"
+    ? process.env.RICHMENU_ALIAS_JA ?? "inovela-ja"
+    : process.env.RICHMENU_ALIAS_EN ?? "inovela-en";
 
 async function handle(ev: LineEvent) {
   const userId = ev.source?.userId;
