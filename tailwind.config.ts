@@ -4,7 +4,8 @@ const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: { burgundy: "#7A2038", cream: "#FBF3EA", blush: "#F6D9DF", ink: "#3A1220" },
+      // Brand palette from the InoVela proposal deck (names kept so existing classes still work)
+      colors: { burgundy: "#40162A", cream: "#F4EFF7", blush: "#CEC0D9", ink: "#2A0F1C" },
     },
   },
   plugins: [],

@@ -1,8 +1,10 @@
 import { push } from "./line";
-import { orderCopy, type OrderInput } from "./order-form";
+import { formatPrice } from "./money";
+import { isPlan, orderCopy, PLANS, type OrderInput } from "./order-form";
 
 // Where submissions go: PocketBase (collection "inovela_orders") and/or a LINE push to staff.
-// Fields: type, name, org, email, phone, message, lang (all text).
+// PocketBase text fields: kind, clinic, name, role, email, phone, zip, address, timing, message, lang;
+// number: qty; bool: promo.
 export async function deliverOrder(o: OrderInput): Promise<boolean> {
   let delivered = false;
 
@@ -24,16 +26,22 @@ export async function deliverOrder(o: OrderInput): Promise<boolean> {
 
   const notify = process.env.LINE_NOTIFY_USER_ID; // staff LINE user ID or group ID
   if (notify) {
-    const t = orderCopy.ja.types[o.type];
-    const text = [
-      "【InoVela】新しいお問い合わせ",
-      `ご用件: ${t}`,
-      `お名前: ${o.name}${o.org ? `（${o.org}）` : ""}`,
-      `Email: ${o.email}${o.phone ? ` / ${o.phone}` : ""}`,
-      `言語: ${o.lang}`,
-      o.message ? `\n${o.message}` : "",
-    ].join("\n");
-    if (await push(notify, [{ type: "text", text: text.slice(0, 4900) }])) delivered = true;
+    const t = orderCopy.ja;
+    const lines = [
+      "【InoVela】クリニック様からのお申込み",
+      `内容: ${t.kinds[o.kind]}`,
+      `医療機関: ${o.clinic}`,
+      `ご担当: ${o.name}${o.role ? `（${o.role}）` : ""}`,
+      `Email: ${o.email}`,
+      `電話: ${o.phone}`,
+    ];
+    if (isPlan(o.kind)) {
+      lines.push(`数量: ${o.qty}箱（小計 ${formatPrice(o.qty * PLANS[o.kind].unitExcl, "jpy", "ja")}・税抜）`);
+    }
+    if (o.kind !== "consult") lines.push(`納品先: 〒${o.zip} ${o.address}`);
+    lines.push(`納品時期: ${t.timings[o.timing]}`, `販促ツール: ${o.promo ? "希望する" : "不要"}`, `言語: ${o.lang}`);
+    if (o.message) lines.push("", o.message);
+    if (await push(notify, [{ type: "text", text: lines.join("\n").slice(0, 4900) }])) delivered = true;
   }
 
   if (!delivered) console.warn("order received but no destination configured:", o.email);

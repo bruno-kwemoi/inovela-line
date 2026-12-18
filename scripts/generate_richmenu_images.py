@@ -19,7 +19,8 @@ if not font_path:
 def font(size):
     return ImageFont.truetype(font_path, size, index=0)
 
-BURGUNDY, CREAM, PINK, GOLD, INK = "#7A2038", "#FBF3EA", "#F6D9DF", "#F3D27A", "#3A1220"
+# Brand palette sampled from the InoVela proposal deck
+PLUM, LAVENDER, LAVENDER_LIGHT, YELLOW = "#40162A", "#CEC0D9", "#E7DEEE", "#F9E285"
 
 LABELS = {
     "ja": {
@@ -49,22 +50,23 @@ def centered(d, box, lines, colors, sizes):
 
 def build(lang):
     L = LABELS[lang]
-    img = Image.new("RGB", (W, H), CREAM)
+    img = Image.new("RGB", (W, H), LAVENDER)
     d = ImageDraw.Draw(img)
+    # key: (box, background, title colour, subtitle colour, (title size, subtitle size))
     tiles = {
-        "top": ((0, 0, W, TOP_H), BURGUNDY, "white", "#F1D7DD", (150, 80)),
-        "ig": ((0, TOP_H, 833, H), PINK, INK, "#7A5560", (82, 56)),
-        "site": ((833, TOP_H, 1667, H), CREAM, INK, "#7A5560", (82, 56)),
-        "lang": ((1667, TOP_H, W, H), GOLD, INK, "#6B5420", (96, 56)),
+        "top": ((0, 0, W, TOP_H), PLUM, YELLOW, LAVENDER, (150, 80)),
+        "ig": ((0, TOP_H, 833, H), LAVENDER, PLUM, "#6B4A62", (82, 56)),
+        "site": ((833, TOP_H, 1667, H), LAVENDER_LIGHT, PLUM, "#6B4A62", (82, 56)),
+        "lang": ((1667, TOP_H, W, H), YELLOW, PLUM, "#6B5A2A", (96, 56)),
     }
     for key, (box, bg, fg, sub, (s1, s2)) in tiles.items():
         d.rectangle(box, fill=bg)
         centered(d, box, L[key], [fg, sub], [s1, s2])
     for box in [(0, 0, W - 1, H - 1)]:
-        d.rectangle(box, outline=BURGUNDY, width=8)
-    d.line([(0, TOP_H), (W, TOP_H)], fill=BURGUNDY, width=8)
-    d.line([(833, TOP_H), (833, H)], fill=BURGUNDY, width=8)
-    d.line([(1667, TOP_H), (1667, H)], fill=BURGUNDY, width=8)
+        d.rectangle(box, outline=PLUM, width=8)
+    d.line([(0, TOP_H), (W, TOP_H)], fill=PLUM, width=8)
+    d.line([(833, TOP_H), (833, H)], fill=PLUM, width=8)
+    d.line([(1667, TOP_H), (1667, H)], fill=PLUM, width=8)
     os.makedirs("assets", exist_ok=True)
     img.save(f"assets/richmenu-{lang}.png", optimize=True)
 

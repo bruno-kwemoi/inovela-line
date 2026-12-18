@@ -1,67 +1,48 @@
-# InoVela LINE
+# InoVela LINE (clinic account)
 
-LINE Official Account backend for InoVela (Wellna). Next.js 14 App Router, LINE Messaging API, optional PocketBase.
+LINE Official Account backend for InoVela (Wellna), a B2B channel for clinics. Next.js 14 App Router,
+LINE Messaging API, Tailwind, optional PocketBase.
 
-- Bilingual (JA/EN) greeting, auto-reply, and rich menus with a one-tap language switch
-- Rich menu: Order & Contact, Wellna Instagram, InoVela LP, language switch
-- Order page (`/order?lang=ja|en`): before launch it is a bilingual pre-registration/inquiry form; with `ORDERS_OPEN=true` it becomes a real shop with Stripe Checkout (`/contact` keeps the inquiry form for wholesale and questions)
-- Paid orders trigger a LINE push to staff (and a PocketBase record), and `/legal` serves the 特定商取引法 page
-- Language switching uses rich menu aliases + `richmenuswitch` actions (no server round trip)
-- Strings live in `src/lib/i18n.ts` (single source of truth)
+- Bilingual (JA default, EN) greeting, auto-reply, and rich menus with a one-tap language switch
+- Rich menu: Order & Contact (clinic order page), Wellna Instagram, InoVela site, language switch
+- Clinic order page (`/order?lang=ja|en`): sample request, pre-order on the Standard (10+ boxes) or
+  Partner (30+ boxes) wholesale plan, or a consultation request. Each submission goes to staff as a LINE message
+  and, optionally, to PocketBase. Staff follow up with terms, contract, and invoice; there is no online payment.
+- Wholesale terms live in one place: `PLANS` in `src/lib/order-form.ts` (from the proposal deck, p.8).
+  Change prices or minimums there and the form, validation, and staff message all follow.
+- Strings live in `src/lib/i18n.ts` and `src/lib/order-form.ts`
 
 ## Setup
 1. Create the account in LINE Official Account Manager, then enable the Messaging API
    (LINE Developers console). Copy the channel secret and a long-lived channel access token.
-2. `cp .env.example .env.local` and fill in all values.
+2. `cp .env.example .env.local` and fill in all values (`LINE_NOTIFY_USER_ID` is who receives requests).
 3. `npm install`
 4. Rich menus: `npm run richmenu:images` (optional, regenerates the PNGs; needs Pillow + a CJK font),
-   then `npm run richmenu:setup` (Node 20.6+).
+   then `npm run richmenu:setup` (Node 20.6+). Rerunning replaces the menus and deletes the old InoVela ones.
 5. Deploy (Netlify: `netlify.toml` included; set the same env vars) and set the webhook URL to
    `https://YOUR_DOMAIN/api/line/webhook`, enable "Use webhook", then press "Verify".
 6. In Official Account Manager, turn off the built-in greeting/auto-response so only this webhook replies.
+7. `npm run launch:check` before announcing the account.
 
-## Demo mode (placeholders)
-Set `DEMO_MODE=true` to click through the full order flow with two placeholder products (marked ［仮］) and no Stripe keys:
-`/order` shows the shop with a demo banner, checkout jumps to a demo thank-you page, and no order or payment is created.
-`/legal` shows 【要記入】 for every field not yet set. Turn `DEMO_MODE` off for production; `npm run launch:check` fails while it is on.
-
-## Real ordering (Stripe)
-Stripe is the single source of truth for products and prices; nothing is hard-coded.
-
-1. In the Stripe Dashboard create each product with a one-time price (JPY, tax-inclusive) and add product metadata:
-   `channel = inovela` (required). Optional: `name_ja`, `name_en`, `desc_ja`, `desc_en`, `max_qty` (default 10), `sort`.
-2. Optional: create a shipping rate and set `STRIPE_SHIPPING_RATE_ID`. Enable the payment methods you want
-   (cards, konbini, ...) under Settings > Payment methods; Checkout picks them up automatically.
-3. Add a webhook endpoint `https://YOUR_DOMAIN/api/stripe/webhook` with events
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`; put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-4. Fill `LEGAL_*` (they feed `/legal`) and `PUBLIC_BASE_URL`, then run `npm run launch:check`.
-5. Test in Stripe test mode first: `stripe listen --forward-to localhost:3000/api/stripe/webhook` and card `4242 4242 4242 4242`.
-6. Launch day: set `ORDERS_OPEN=true` and redeploy. Until then `/order` shows the pre-registration form and `/api/checkout` returns 403.
-
-How it behaves
-- The server only accepts price IDs that are in the live catalog and enforces `max_qty`; the client cannot set prices.
-- Staff are notified only when a session is actually paid. Konbini/bank transfers wait for `async_payment_succeeded`.
-- With PocketBase configured, collection `inovela_sales` (`session_id` unique, `email`, `name`, `phone`, `amount` number,
-  `currency`, `lang`, `items`, `address`) makes webhook retries idempotent. Without it, a retry can send a duplicate LINE message.
-- Stripe sends the customer receipt/confirmation email (enable in Dashboard > Settings > Emails).
-
-## Order page destinations (set at least one)
-- LINE push: set `LINE_NOTIFY_USER_ID` to a staff user ID or group ID; each submission arrives as a LINE message.
-- PocketBase: collection `inovela_orders` with text fields `type`, `name`, `org`, `email`, `phone`, `message`, `lang`.
-
-With neither set, submissions are only logged (fine for local dev, not for production).
+## Where requests go (set at least one)
+- LINE push: `LINE_NOTIFY_USER_ID` (staff user ID or group ID).
+- PocketBase collection `inovela_orders`: text fields `kind`, `clinic`, `name`, `role`, `email`, `phone`, `zip`,
+  `address`, `timing`, `message`, `lang`; number `qty`; bool `promo`.
+- With neither set, submissions are only logged (fine for local dev, not for production).
 
 ## PocketBase friends list (optional)
-Create collection `inovela_contacts`: `line_user_id` (text, unique), `lang` (text), `followed` (bool).
+Collection `inovela_contacts`: `line_user_id` (text, unique), `lang` (text), `followed` (bool).
 Set `POCKETBASE_URL` and `POCKETBASE_TOKEN` to enable saving friends.
 
-## Merging into the existing LINE retail tool
-Copy `src/lib/{line,i18n,contacts}.ts`, the webhook route, `scripts/`, and `assets/`.
-Use a separate LINE channel (own env vars) for InoVela, and route by channel if sharing one deployment.
-
 ## Notes
-- Before launch the order page is the inquiry form; `ORDERS_OPEN=true` switches it to checkout with no menu change (the Order tile keeps pointing at `/order`).
-- Supplement product copy (names, descriptions) is subject to Japanese advertising and labeling rules; have claims reviewed before they go into Stripe metadata or the LP.
-- Customer order confirmations in LINE (instead of email) need LIFF login to capture the LINE user ID. Not built yet.
-- Rerunning `richmenu:setup` replaces the menus: it creates new ones, repoints the aliases and the default, then deletes the old InoVela menus. Users on a deleted menu fall back to the default (JA) until they switch again.
+- The page shows wholesale prices to anyone who has the link. If prices should be hidden until a clinic is
+  vetted, remove the `planLine` display in `OrderForm.tsx`.
+- Language: the order page is Japanese unless `?lang=en`; the English rich menu passes it.
+- `/orders` redirects to `/order`.
+- A consumer (D2C) Stripe checkout was built earlier and removed from this project; it is in the earlier zip if needed.
 - Changing menu labels: edit `scripts/generate_richmenu_images.py`, regenerate, and rerun `richmenu:setup`.
+- Product claims in any copy added here are subject to Japanese advertising rules for supplements.
+
+## Merging into the existing LINE retail tool
+Copy `src/lib/{line,i18n,contacts,orders,order-form,money}.ts`, the webhook and order routes, `scripts/`, and `assets/`.
+Use a separate LINE channel (own env vars) for InoVela, and route by channel if sharing one deployment.

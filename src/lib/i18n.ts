@@ -9,7 +9,7 @@ export const strings = {
     greeting: [
       "友だち追加ありがとうございます。",
       "国産40:1イノシトール「InoVela（イノベラ）」の公式アカウントです。",
-      "商品情報・ご注文・お問い合わせは、下のメニューからどうぞ。",
+      "クリニック様向けの先行導入のご案内・試飲サンプル・卸のお申込みは、下のメニューからどうぞ。",
     ].join("\n"),
     autoReply:
       "メッセージありがとうございます。担当より営業日2日以内にご返信いたします。",
@@ -20,7 +20,7 @@ export const strings = {
     greeting: [
       "Thanks for adding us!",
       "This is the official account of InoVela, a Japan-made 40:1 inositol supplement.",
-      "Use the menu below for product info, orders, and inquiries.",
+      "Clinics can request samples, pre-order, or contact us from the menu below.",
     ].join("\n"),
     autoReply:
       "Thank you for your message. We'll get back to you within 2 business days.",
