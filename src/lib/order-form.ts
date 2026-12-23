@@ -15,6 +15,10 @@ export const isPlan = (k: RequestKind): k is PlanId => k === "standard" || k ===
 export const TIMINGS = ["april", "later", "undecided"] as const;
 export type Timing = (typeof TIMINGS)[number];
 
+// Lifecycle of a request, in order. New requests start as "received"; staff move them along in PocketBase.
+export const ORDER_STATUSES = ["received", "confirmed", "preordered", "delivered"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
 export type OrderInput = {
   kind: RequestKind;
   clinic: string;
@@ -117,7 +121,7 @@ export const orderCopy = {
     submit: "送信する",
     sending: "送信中…",
     doneTitle: "お申込みありがとうございます",
-    doneBody: "担当より営業日2日以内にご連絡いたします。内容を確認のうえ、お取引条件とお支払いについてご案内します。",
+    doneBody: "担当より営業日2日以内にご連絡し、お取引条件・お支払い・ご契約についてご案内します。この時点でお支払いは発生しません。確認メールをお送りしましたのでご確認ください。",
     error: "送信できませんでした。時間をおいて再度お試しください。",
   },
   en: {
@@ -160,7 +164,7 @@ export const orderCopy = {
     submit: "Send",
     sending: "Sending…",
     doneTitle: "Thank you for your request",
-    doneBody: "We'll contact you within 2 business days to confirm terms and payment.",
+    doneBody: "We'll contact you within 2 business days about terms, payment, and the agreement. No payment is due at this stage. A confirmation email is on its way.",
     error: "Something went wrong. Please try again in a moment.",
   },
 } as const;

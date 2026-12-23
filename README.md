@@ -27,8 +27,19 @@ LINE Messaging API, Tailwind, optional PocketBase.
 ## Where requests go (set at least one)
 - LINE push: `LINE_NOTIFY_USER_ID` (staff user ID or group ID).
 - PocketBase collection `inovela_orders`: text fields `kind`, `clinic`, `name`, `role`, `email`, `phone`, `zip`,
-  `address`, `timing`, `message`, `lang`; number `qty`; bool `promo`.
+  `address`, `timing`, `message`, `lang`, `status`; number `qty`; bool `promo`.
 - With neither set, submissions are only logged (fine for local dev, not for production).
+
+## Confirmation email (Resend)
+Set `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified in Resend) and each submission emails the clinic a
+summary ("pre-order received, no payment due yet"). `MAIL_REPLY_TO` is where clinic replies go; `MAIL_NOTIFY_TO` gets a
+staff copy. Emails are plain text and best-effort: a mail failure never blocks the request.
+Because the form emails whatever address is typed in, add bot protection (e.g. Cloudflare Turnstile) before heavy promotion.
+
+## Status
+Each PocketBase record has `status` (text): `received` on arrival, then staff set `confirmed` (terms agreed),
+`preordered` (agreement signed), `delivered`. The list is `ORDER_STATUSES` in `src/lib/order-form.ts`.
+Invoices come later: issue them from invoicing software at delivery (see notes below). Nothing here issues invoices.
 
 ## PocketBase friends list (optional)
 Collection `inovela_contacts`: `line_user_id` (text, unique), `lang` (text), `followed` (bool).

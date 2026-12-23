@@ -1,10 +1,11 @@
 import { push } from "./line";
 import { formatPrice } from "./money";
+import { sendClinicConfirmation, sendStaffCopy } from "./mail";
 import { isPlan, orderCopy, PLANS, type OrderInput } from "./order-form";
 
 // Where submissions go: PocketBase (collection "inovela_orders") and/or a LINE push to staff.
 // PocketBase text fields: kind, clinic, name, role, email, phone, zip, address, timing, message, lang;
-// number: qty; bool: promo.
+// number: qty; bool: promo; status (text, "received" on arrival: see ORDER_STATUSES).
 export async function deliverOrder(o: OrderInput): Promise<boolean> {
   let delivered = false;
 
@@ -15,7 +16,7 @@ export async function deliverOrder(o: OrderInput): Promise<boolean> {
     const res = await fetch(`${base}/api/collections/inovela_orders/records`, {
       method: "POST",
       headers: { Authorization: token, "Content-Type": "application/json" },
-      body: JSON.stringify(record),
+      body: JSON.stringify({ ...record, status: "received" }),
     }).catch((e) => {
       console.error("order save failed", e);
       return null;
@@ -44,6 +45,10 @@ export async function deliverOrder(o: OrderInput): Promise<boolean> {
     if (await push(notify, [{ type: "text", text: lines.join("\n").slice(0, 4900) }])) delivered = true;
   }
 
+  // Emails are best-effort: a mail failure never fails the request itself.
+  const mailed = await Promise.all([sendClinicConfirmation(o), sendStaffCopy(o)]);
+  if (mailed.some(Boolean)) delivered = true;
+
   if (!delivered) console.warn("order received but no destination configured:", o.email);
-  return delivered || (!base && !notify); // unconfigured (dev) still returns ok
+  return delivered || (!base && !notify && !process.env.RESEND_API_KEY); // unconfigured (dev) still returns ok
 }

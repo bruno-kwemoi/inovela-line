@@ -12,6 +12,9 @@ for (const k of [
 if (!env.POCKETBASE_URL || !env.POCKETBASE_TOKEN) {
   console.log("  note PocketBase not configured (optional; requests only reach LINE, no saved history)");
 }
+if (env.RESEND_API_KEY && !env.MAIL_FROM) bad("MAIL_FROM is required when RESEND_API_KEY is set");
+else if (!env.RESEND_API_KEY) console.log("  note RESEND_API_KEY not set: clinics get no confirmation email");
+else ok("email confirmation configured");
 if (env.ORDER_URL && !env.ORDER_URL.replace(/\/$/, "").endsWith("/order")) bad("ORDER_URL should end with /order");
 
 async function get(url, token) {
